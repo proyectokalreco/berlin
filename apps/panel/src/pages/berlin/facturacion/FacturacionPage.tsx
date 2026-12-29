@@ -3,11 +3,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../lib/api'
 import { coincide } from '../../../lib/buscar'
 import { useAuthStore } from '../../../store/authStore'
+import ModalMetodoPago from './ModalMetodoPago'
 import * as XLSX from 'xlsx'
 import {
   FileText, Printer, X, Search, Loader2,
   Trash2, AlertTriangle, FileSpreadsheet, ChevronLeft, ChevronRight,
-  TrendingUp, ShoppingCart, Banknote, Smartphone, CreditCard, Clock,
+  TrendingUp, ShoppingCart, Banknote, Smartphone, CreditCard, Clock, Eye, Pencil,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -44,6 +45,7 @@ interface Venta {
   cliente?: { id: string; nombre: string } | null
   vendedor?: { id: string; nombre: string } | null
   items?: VentaItem[]
+  cambios_metodo_pago?: { id: string; concepto: string; created_at: string; usuario?: { nombre: string } | null }[]
 }
 
 // ── Imprimir factura 80mm ─────────────────────────────────────
@@ -144,11 +146,12 @@ const METODO_COLOR: Record<string, string> = {
   credito:       'bg-blue-500/15 text-blue-400 border-blue-500/30',
   qr:            'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
 }
+const nombreMetodo = (m: string) =>
+  m === 'efectivo' ? 'Efectivo' : m === 'transferencia' ? 'Pago Electrónico'
+    : m === 'credito' ? 'Crédito' : m === 'mixto' ? 'Mixto' : m?.includes('qr') ? 'QR/Nequi' : m
 function MetodoBadge({ m }: { m: string }) {
   const cls = METODO_COLOR[m] ?? 'bg-gray-500/15 text-gray-400 border-gray-500/30'
-  const lbl = m === 'efectivo' ? 'Efectivo' : m === 'transferencia' ? 'Pago Electrónico'
-    : m === 'credito' ? 'Crédito' : m === 'qr' ? 'QR/Nequi' : m
-  return <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${cls}`}>{lbl.toUpperCase()}</span>
+  return <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${cls}`}>{nombreMetodo(m).toUpperCase()}</span>
 }
 
 // Módulo desde donde se originó la venta (br_ventas.origen, migración 101) — control
@@ -168,7 +171,7 @@ function OrigenBadge({ origen }: { origen?: 'pos' | 'mesa' }) {
 export default function FacturacionPage() {
   const queryClient = useQueryClient()
   const { user }    = useAuthStore()
-  const puedeAnular = ['super_admin', 'admin', 'admin_berlin'].includes(user?.rol ?? '')
+  const esAdmin     = ['super_admin', 'admin', 'admin_berlin'].includes(user?.rol ?? '')
 
   const [modoRango,   setModoRango]   = useState(false)
   const [fecha,       setFecha]       = useState(hoyCol)
@@ -178,6 +181,7 @@ export default function FacturacionPage() {
   const [preview,     setPreview]     = useState<Venta | null>(null)
   const [loadingPrev, setLoadingPrev] = useState(false)
   const [anularModal, setAnularModal] = useState<Venta | null>(null)
+  const [metodoModal, setMetodoModal] = useState<Venta | null>(null)
   const [motivo,      setMotivo]      = useState('')
   const [ventaAnulada,setVentaAnulada]= useState<Venta | null>(null)
 
@@ -497,7 +501,7 @@ export default function FacturacionPage() {
             {filtradas.map(v => {
               const anulada = v.estado === 'anulada'
               return (
-                <div key={v.id} className={`flex items-center gap-3 p-4 ${anulada ? 'opacity-50' : ''}`}>
+                <div key={v.id} className={`flex flex-wrap sm:flex-nowrap items-center gap-3 p-4 ${anulada ? 'opacity-50' : ''}`}>
                   <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${anulada ? 'bg-red-500/10' : 'bg-violet-500/10'}`}>
                     <FileText size={14} className={anulada ? 'text-red-400' : 'text-violet-400'}/>
                   </div>
@@ -521,9 +525,22 @@ export default function FacturacionPage() {
                   <p className={`text-sm font-bold tabular-nums flex-shrink-0 ${anulada ? 'line-through text-gray-500' : 'text-white'}`}>
                     {fmt(v.total)}
                   </p>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex items-center justify-end gap-1.5 flex-shrink-0 w-full sm:w-auto">
+                    <button onClick={() => abrirPreview(v)} disabled={loadingPrev} title="Ver detalle" aria-label="Ver detalle"
+                      className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400
+                                 hover:text-violet-400 hover:bg-violet-500/10 transition-colors">
+                      <Eye size={14}/>
+                    </button>
+                    {/* Editar método de pago — solo admin; una deuda manual (DM-) no es una venta */}
+                    {esAdmin && !anulada && !v.numero_venta.startsWith('DM-') && (
+                      <button onClick={() => setMetodoModal(v)} title="Editar método de pago" aria-label="Editar método de pago"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-blue-400
+                                   hover:text-blue-300 hover:bg-blue-500/10 transition-colors">
+                        <Pencil size={13}/>
+                      </button>
+                    )}
                     {/* Botón eliminar — solo admin, solo ventas no anuladas */}
-                    {puedeAnular && !anulada && (
+                    {esAdmin && !anulada && (
                       <button onClick={() => { setAnularModal(v); setMotivo('') }}
                         title="Anular factura"
                         className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-600
@@ -596,7 +613,11 @@ export default function FacturacionPage() {
                   ['Cajero',        preview.vendedor?.nombre ?? '—'],
                   ['Módulo',        preview.origen === 'mesa' ? 'Mesas' : 'POS'],
                   ['Cliente',       preview.cliente?.nombre ?? 'Consumidor final'],
-                  ['Método de pago',preview.metodo_pago],
+                  ['Método de pago',nombreMetodo(preview.metodo_pago)],
+                  ...(preview.metodo_pago === 'mixto' ? [
+                    ['· Efectivo',         fmt(Number(preview.monto_efectivo ?? 0))],
+                    ['· Pago Electrónico', fmt(Number(preview.monto_transferencia ?? 0))],
+                  ] : []),
                 ].map(([l, v]) => (
                   <div key={l} className="flex justify-between gap-4">
                     <span className="text-gray-400 flex-shrink-0">{l}</span>
@@ -635,6 +656,21 @@ export default function FacturacionPage() {
                   </div>
                 </div>
               )}
+
+              {/* Quién cambió el método de pago */}
+              {(preview.cambios_metodo_pago?.length ?? 0) > 0 && (
+                <div className="bg-brand-dark rounded-xl p-4 border border-white/5 space-y-2">
+                  <p className="text-[10px] font-bold text-gray-500 uppercase">Cambios de método de pago</p>
+                  {preview.cambios_metodo_pago!.map(c => (
+                    <div key={c.id} className="text-xs">
+                      <p className="text-white">{c.concepto.replace(`${preview.numero_venta}: `, '')}</p>
+                      <p className="text-gray-500">
+                        {c.usuario?.nombre ?? '—'} · {new Date(c.created_at).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Acciones */}
@@ -653,6 +689,8 @@ export default function FacturacionPage() {
           </div>
         </div>
       )}
+
+      {metodoModal && <ModalMetodoPago key={metodoModal.id} venta={metodoModal} onClose={() => setMetodoModal(null)}/>}
 
       {/* ── Modal anular factura ──────────────────────────────── */}
       {anularModal && (

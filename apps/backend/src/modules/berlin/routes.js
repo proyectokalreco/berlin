@@ -5,6 +5,7 @@ const productosCtrl  = require('./controllers/productos.controller');
 const insumosCtrl    = require('./controllers/insumos.controller');
 const recetasCtrl    = require('./controllers/recetas.controller');
 const ventasCtrl     = require('./controllers/ventas.controller');
+const metodoPagoCtrl = require('./controllers/ventas-metodo-pago.controller');
 const pedidosCtrl    = require('./controllers/pedidos.controller');
 const produccionCtrl = require('./controllers/produccion.controller');
 const cajaCtrl        = require('./controllers/caja.controller');
@@ -73,6 +74,7 @@ router.post('/ventas',           ventasCtrl.crear);
 router.get ('/ventas/resumen',   ventasCtrl.resumenDia);
 router.get ('/ventas/:id',       ventasCtrl.obtener);
 router.post('/ventas/:id/anular',ventasCtrl.anular);
+router.patch('/ventas/:id/metodo-pago', metodoPagoCtrl.editarMetodoPago);
 
 // ── PEDIDOS ANTICIPADOS
 router.get   ('/pedidos',              pedidosCtrl.listar);

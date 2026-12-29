@@ -13,7 +13,7 @@ const { fechaColombia, rangoDiaColombia } = require('../../../utils/fecha');
 // Las ventas de Mesa SÍ generan su propio movimiento en br_movimientos_contables
 // (categoria='venta_mesa') — se excluye de ese lado para no duplicarlas, ya que
 // también existen como fila en br_ventas.
-const EXCLUIR_KPI = ['apertura_caja', 'cierre_caja', 'anulacion_venta', 'produccion', 'venta_mesa'];
+const EXCLUIR_KPI = ['apertura_caja', 'cierre_caja', 'anulacion_venta', 'produccion', 'venta_mesa', 'cambio_metodo_pago'];
 const CAT_COMPRAS = ['compra_proveedor'];
 
 // Ingreso realmente cobrado: excluye ventas a crédito (aún no pagadas).
@@ -23,6 +23,18 @@ function esIngresoCobrado(m) {
 
 function esElectronico(metodoPago) {
   return metodoPago === 'transferencia' || (metodoPago || '').includes('qr') || metodoPago === 'pago_electronico';
+}
+
+// Una venta mixta son dos ingresos: su parte en efectivo y su parte electrónica. Antes entraba como
+// una sola fila 'mixto' y el bolsillo Efectivo se llevaba el total. La suma siempre da el total de la
+// venta; si no guardó el reparto (ventas anteriores a la migración 093) queda como una sola fila.
+function repartirMixto(v) {
+  if (v.metodo_pago !== 'mixto' || v.monto_transferencia == null) return [v];
+  const electronico = parseFloat(v.monto_transferencia);
+  return [
+    { ...v, metodo_pago: 'efectivo',      total: parseFloat(v.total) - electronico, parte: 'efectivo' },
+    { ...v, metodo_pago: 'transferencia', total: electronico,                       parte: 'electrónico' },
+  ].filter(p => p.total > 0);
 }
 
 // Trae br_movimientos_contables + br_ventas normalizadas al mismo formato de fila.
@@ -39,7 +51,7 @@ async function obtenerMovimientosUnificados(desde, hasta, antesDe) {
     // br_movimientos_contables, que sí la tiene. Pedirla aquí rompe la consulta con
     // 42703 "column br_ventas.created_at does not exist" en las 3 rutas que usan esta
     // función (gran-bolsa, resumen, libro-diario).
-    .select('id, fecha, numero_venta, total, metodo_pago, estado, vendedor:vendedor_id(nombre)')
+    .select('id, fecha, numero_venta, total, metodo_pago, monto_efectivo, monto_transferencia, estado, vendedor:vendedor_id(nombre)')
     .eq('estado', 'completada');
 
   if (antesDe) {
@@ -54,10 +66,10 @@ async function obtenerMovimientosUnificados(desde, hasta, antesDe) {
   if (e1) throw e1;
   if (e2) throw e2;
 
-  const ventasComoMovs = (ventas || []).map(v => ({
-    id:                  `venta_${v.id}`,
+  const ventasComoMovs = (ventas || []).flatMap(repartirMixto).map(v => ({
+    id:                  `venta_${v.id}${v.parte ? `_${v.metodo_pago}` : ''}`,
     fecha:               v.fecha,
-    concepto:            `Venta ${v.numero_venta}`,
+    concepto:            `Venta ${v.numero_venta}${v.parte ? ` (${v.parte})` : ''}`,
     tipo:                'ingreso',
     categoria:           'venta',
     monto:               v.total,

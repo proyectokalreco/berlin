@@ -1,4 +1,5 @@
 const supabase = require('../../../config/supabase');
+const { cambiosMetodoPago } = require('./ventas-metodo-pago.controller');
 const { deducirInsumosReceta } = require('./helpers/deducirInsumosReceta');
 const { fechaColombia, rangoDiaColombia } = require('../../../utils/fecha');
 
@@ -61,7 +62,7 @@ const obtener = async (req, res, next) => {
       .single();
 
     if (error || !data) return res.status(404).json({ error: 'Venta no encontrada' });
-    res.json(data);
+    res.json({ ...data, cambios_metodo_pago: await cambiosMetodoPago(data.id) });
   } catch (err) { next(err); }
 };
 

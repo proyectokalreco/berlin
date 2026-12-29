@@ -22,7 +22,7 @@ const BOLSILLO_CONFIG: Record<BolsilloTipo, { titulo: string; emoji: string; col
 }
 
 // Mismo criterio que el backend (movimientos.controller.js de panaderia)
-const EXCLUIR_KPI = ['apertura_caja', 'cierre_caja', 'anulacion_venta', 'produccion', 'venta_mesa']
+const EXCLUIR_KPI = ['apertura_caja', 'cierre_caja', 'anulacion_venta', 'produccion', 'venta_mesa', 'cambio_metodo_pago']
 const esElectronico = (mp: string | null | undefined) =>
   mp === 'transferencia' || (mp || '').includes('qr') || mp === 'pago_electronico'
 
