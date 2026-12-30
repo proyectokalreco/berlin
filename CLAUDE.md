@@ -24,8 +24,8 @@ comentarios residuales — es historia, no un negocio distinto.
 - **El turno se fecha por su apertura.** Abrir caja al empezar la jornada, no justo tras cerrar antes de medianoche.
 - Reportes e Informes: filtro de fechas en todos (incidente 43).
 - **Método de pago editable** en Facturación (solo administradores); si el turno ya cerró, ajusta su cierre. Una venta
-  Mixta son dos filas en el Libro Diario (incidente 46, commit `94edebb`). ✅ Desplegado: 👁 y ✏️ visibles en producción el 2026-12-30.
-  ⏳ Falta confirmar un cambio real guardado, el ajuste del cierre y que el cajero no vea el lápiz.
+  Mixta son dos filas en el Libro Diario (incidente 46, commit `94edebb`). ✅ CERRADO: desplegado y probado en producción por el
+  usuario el 2026-12-30 ("Todo funcionó").
 - Pendientes anteriores al 2026-12-05: cerrados por el usuario (resueltos o descartados). No reabrir salvo pedido.
 - Requieren OK antes de tocar: tope del abono contra el saldo, "Registrar deuda" (`DM-`) cuenta como venta a crédito,
   aviso si falla el descuento de stock, botón "Cerrar" del historial para turnos de más de un día.
@@ -1688,7 +1688,7 @@ día calendario de `fecha`; en un turno que pase de un día dejaría por fuera l
 ### Incidente 46 — Editar método de pago en Facturación + Mixto en Libro Diario (2026-12-29)
 `PATCH /berlin/ventas/:id/metodo-pago` (`ventas-metodo-pago.controller.js`), solo administradores. Toda columna nueva que
 guarde dinero por método en el turno debe sumarse a `reparto()` de ese archivo. La categoría `cambio_metodo_pago` debe seguir en las DOS listas `EXCLUIR_KPI`
-(`movimientos.controller.js` y `MovimientosPage.tsx`). Desplegado; falta probar un cambio real. Reglas y estado: `docs/CAMBIOS_2026-12-29.md`.
+(`movimientos.controller.js` y `MovimientosPage.tsx`). ✅ Cerrado el 2026-12-30. Reglas y estado: `docs/CAMBIOS_2026-12-29.md`.
 
 ## 📄 Documentación relacionada
 
