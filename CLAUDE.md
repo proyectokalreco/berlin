@@ -14,7 +14,7 @@ comentarios residuales — es historia, no un negocio distinto.
 
 ---
 
-## 🔖 Estado vigente (2026-12-29) — leer antes de tocar caja, ventas o reportes
+## 🔖 Estado vigente (2026-12-30) — leer antes de tocar caja, ventas o reportes
 
 - **Crédito:** descuenta inventario al vender; es ingreso solo cuando se paga o abona (incidentes 42 y 44).
 - **"Total ventas"** (cierre, Caja, Dashboard, Reportes) = facturado − crédito + abonos del periodo. Línea aparte
@@ -24,8 +24,9 @@ comentarios residuales — es historia, no un negocio distinto.
 - **El turno se fecha por su apertura.** Abrir caja al empezar la jornada, no justo tras cerrar antes de medianoche.
 - Reportes e Informes: filtro de fechas en todos (incidente 43).
 - **Método de pago editable** en Facturación (solo administradores); si el turno ya cerró, ajusta su cierre. Una venta
-  Mixta son dos filas en el Libro Diario (incidente 46). ⏳ Falta desplegar y confirmar.
-- Pendiente por confirmar: Facturación y Ventas por fecha del 26/11; probar un abono con el ticket nuevo.
+  Mixta son dos filas en el Libro Diario (incidente 46, commit `94edebb`). ✅ Desplegado: 👁 y ✏️ visibles en producción el 2026-12-30.
+  ⏳ Falta confirmar un cambio real guardado, el ajuste del cierre y que el cajero no vea el lápiz.
+- Pendientes anteriores al 2026-12-05: cerrados por el usuario (resueltos o descartados). No reabrir salvo pedido.
 - Requieren OK antes de tocar: tope del abono contra el saldo, "Registrar deuda" (`DM-`) cuenta como venta a crédito,
   aviso si falla el descuento de stock, botón "Cerrar" del historial para turnos de más de un día.
 
@@ -1686,7 +1687,8 @@ día calendario de `fecha`; en un turno que pase de un día dejaría por fuera l
 
 ### Incidente 46 — Editar método de pago en Facturación + Mixto en Libro Diario (2026-12-29)
 `PATCH /berlin/ventas/:id/metodo-pago` (`ventas-metodo-pago.controller.js`), solo administradores. Toda columna nueva que
-guarde dinero por método en el turno debe sumarse a `reparto()` de ese archivo. Reglas y estado: `docs/CAMBIOS_2026-12-29.md`.
+guarde dinero por método en el turno debe sumarse a `reparto()` de ese archivo. La categoría `cambio_metodo_pago` debe seguir en las DOS listas `EXCLUIR_KPI`
+(`movimientos.controller.js` y `MovimientosPage.tsx`). Desplegado; falta probar un cambio real. Reglas y estado: `docs/CAMBIOS_2026-12-29.md`.
 
 ## 📄 Documentación relacionada
 
