@@ -1601,6 +1601,8 @@ function ModalProducto({
 }) {
   const queryClient = useQueryClient()
   const isEdit      = !!producto
+  // El código de un producto ya guardado no se puede cambiar
+  const codigoFijo  = !!producto?.codigo_barras
 
   const [form, setForm] = useState<ProductoForm>(producto ? {
     nombre:              producto.nombre,
@@ -1770,9 +1772,10 @@ function ModalProducto({
               <span className="text-gray-600 font-normal">(Pistolea aquí o deja en blanco)</span>
             </label>
             <input value={form.codigo_barras} onChange={e => set('codigo_barras', e.target.value)}
+              readOnly={codigoFijo} title={codigoFijo ? 'El código no se puede cambiar' : undefined}
               placeholder="Pistolea aquí o deja en blanco"
-              className="w-full bg-brand-dark border border-white/10 rounded-xl px-4 py-3 text-white text-sm
-                         font-mono focus:outline-none focus:border-brand-teal placeholder:text-gray-600" />
+              className={`w-full bg-brand-dark border border-white/10 rounded-xl px-4 py-3 text-white text-sm
+                         font-mono focus:outline-none focus:border-brand-teal placeholder:text-gray-600${codigoFijo ? ' opacity-60 cursor-not-allowed' : ''}`} />
           </div>
 
           {/* Categoría + Unidad de venta */}

@@ -2,6 +2,10 @@
 // productos.controller.js
 // ============================================================
 const supabase = require('../../../config/supabase');
+const { guardianCodigos } = require('../../../utils/codigoProducto');
+
+// El código de barras es opcional, pero no se repite ni se cambia
+const codigos = guardianCodigos(supabase, 'br_productos', null);
 
 const listar = async (req, res, next) => {
   try {
@@ -32,7 +36,13 @@ const obtener = async (req, res, next) => {
 
 const crear = async (req, res, next) => {
   try {
-    const { data, error } = await supabase.from('br_productos').insert(req.body).select().single();
+    const body = { ...req.body };
+    if (body.codigo_barras !== undefined) {
+      body.codigo_barras = String(body.codigo_barras ?? '').trim() || null;
+      const rechazo = body.codigo_barras && await codigos.revisarNuevo(body.codigo_barras);
+      if (rechazo) return res.status(rechazo.status).json({ error: rechazo.error });
+    }
+    const { data, error } = await supabase.from('br_productos').insert(body).select().single();
     if (error) throw error;
     res.status(201).json(data);
   } catch (err) { next(err); }
@@ -40,8 +50,11 @@ const crear = async (req, res, next) => {
 
 const actualizar = async (req, res, next) => {
   try {
+    const campos = { ...req.body };
+    const rechazo = await codigos.revisarEdicion(req.params.id, campos);
+    if (rechazo) return res.status(rechazo.status).json({ error: rechazo.error });
     const { data, error } = await supabase.from('br_productos')
-      .update(req.body).eq('id', req.params.id).select().single();
+      .update(campos).eq('id', req.params.id).select().single();
     if (error) throw error;
     res.json(data);
   } catch (err) { next(err); }

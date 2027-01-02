@@ -1,5 +1,9 @@
 # CLAUDE.md — Proyecto Berlín (Café Bar Berlín)
 
+## Códigos de producto protegidos (2027-01-02, pendiente de desplegar)
+
+Un código no se repite ni se cambia (crear, editar, importar): `apps/backend/src/utils/codigoProducto.js`. El índice único está en el repo `multitiendas`, `database/scripts/codigos_unicos_panaderias_berlin_multivariedades.sql`.
+
 ## Instrucciones para Claude Code
 
 Este repo es el código de **Berlín Café Bar** — un cliente nuevo de Grupo DK Soluciones,
