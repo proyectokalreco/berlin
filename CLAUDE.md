@@ -1,6 +1,6 @@
 # CLAUDE.md — Proyecto Berlín (Café Bar Berlín)
 
-## Códigos de producto protegidos (2027-01-02, pendiente de desplegar)
+## Códigos de producto protegidos (2027-01-02, índice creado en la base)
 
 Un código no se repite ni se cambia (crear, editar, importar): `apps/backend/src/utils/codigoProducto.js`. El índice único está en el repo `multitiendas`, `database/scripts/codigos_unicos_panaderias_berlin_multivariedades.sql`.
 
